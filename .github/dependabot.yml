@@ -1,0 +1,19 @@
+version: 2
+updates:
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      # Check for updates to GitHub Actions every week
+      interval: "weekly"
+
+  - package-ecosystem: nuget
+    directory: "/"
+    schedule:
+      interval: weekly
+    reviewers:
+      - "habfm"
+    open-pull-requests-limit: 10
+    ignore:
+      # Block updates to all exposed dependencies of the NuGet packages we produce, as updating them would be a breaking change.
+      - dependency-name: 'Add.Name.Of.Package.To.Ignore'

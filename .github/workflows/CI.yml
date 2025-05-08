@@ -1,0 +1,92 @@
+name: 'CI Stage'
+on:
+  workflow_call:
+    inputs:
+      TestPath:
+        required: true
+        type: string
+    outputs:
+      environment:
+        description: "The first output string"
+        value: ${{ jobs.Initial-configuration.outputs.environment }}
+jobs:
+  Initial-configuration:
+    name: 'Initial Configuration'
+    runs-on: [ k8s ]
+    outputs:
+      environment: ${{ steps.setVars.outputs.environment }}
+      sha_short: ${{ steps.setVars.outputs.sha_short }}
+    steps:
+      - name: 'Setup Variables'
+        id: setVars
+        run: |
+          echo "event name is:" ${{ github.event_name }}
+          echo "event type is:" ${{ github.event.action }}
+          if [ "${{ github.event_name }}" == "push" ]; then
+            echo "environment=dev" >> "$GITHUB_OUTPUT"
+          fi
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            echo "environment=${{ github.event.inputs.environment }}" >> "$GITHUB_OUTPUT"
+          fi
+          echo "sha_short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+  Infrastructure-test:
+    if: ${{ github.ref != 'refs/heads/main' }}
+    name: 'Infrastructure testing'
+    runs-on: [ k8s ]
+    continue-on-error: true # REMOVE WHEN TESTING IS ENFORCED
+    steps:
+      - name: 'Checkout GitHub Action'
+        uses: actions/checkout@v4
+
+      - name: Install bicep
+        run: |
+          curl -Lo bicepinstall https://github.com/Azure/bicep/releases/latest/download/bicep-linux-x64
+          chmod +x ./bicepinstall
+          sudo mv ./bicepinstall /usr/local/bin/bicep
+
+      - name: PSRule for Azure
+        shell: pwsh
+        run: |
+          ./test/infra/PSRulePreDeployment.ps1 -TestPath  ${{ inputs.TestPath }}
+  build:
+    if: ${{ github.ref != 'refs/heads/main' }}
+    name: 'Dotnet build and test'
+    runs-on: [ k8s ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+          # cache: true
+          # cache-dependency-path: '**/packages.lock.json'
+
+      - name: Adjust NuGet Config Credentials
+        run: |
+          dotnet nuget update source IndustrialsNuGet \
+            --username ${{ vars.IC_ARTIFACTORY_USERNAME }} \
+            --password ${{ secrets.IC_ARTIFACTORY_TOKEN }} \
+            --store-password-in-clear-text
+
+      - name: Install dependencies
+        run: dotnet restore EG360.Management.sln
+        # run: dotnet restore --locked-mode
+
+      - name: Build with dotnet (Platform)
+        # Build EG360.Management.Api first to be sure OpenApi.json is generated before refitter needs it in UserResolve.Client
+        run: |
+          dotnet build --no-restore --configuration Release src/EG360.Management.Api/EG360.Management.Api.csproj
+          dotnet build --no-restore --configuration Release EG360.Management.sln
+
+      - name: Test with dotnet
+        run: dotnet test --filter type!=integration --logger trx --results-directory "TestResults-${{ matrix.dotnet-version }}"
+
+      - name: Upload dotnet test results
+        uses: actions/upload-artifact@v4
+        with:
+          name: dotnet-results-${{ matrix.dotnet-version }}
+          path: TestResults-${{ matrix.dotnet-version }}
+        # Use always() to always run this step to publish test results when there are test failures
+        if: ${{ always() }}

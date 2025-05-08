@@ -1,0 +1,75 @@
+name: 'Deployment'
+env:
+  CONTAINER_IMAGE_TAG: ${{ github.run_number }}
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+      Github_environment:
+        required: true
+        type: string
+      TemplateFilePath:
+        required: true
+        type: string
+      serviceName:
+        required: true
+        description: 'Used in picking the right bicep and bicep param file'
+        type: string
+      resourceGroupName:
+        required: false
+        description: 'Used for services deployed to resource groups. if not provided, deployment is to subscription.'
+        type: string
+jobs:
+  Infrastructure-Deploy:
+    name: Deploy ${{ inputs.serviceName }} infrastructure
+    runs-on: [ k8s ]
+    environment: ${{ inputs.Github_environment }}
+    steps:
+      - name: 'Checkout GitHub Action'
+        uses: actions/checkout@v4
+
+      - name: Log into Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          enable-AzPSSession: true
+
+      - name: Install bicep
+        run: |
+          curl -Lo bicepinstall https://github.com/Azure/bicep/releases/latest/download/bicep-linux-x64
+          chmod +x ./bicepinstall
+          sudo mv ./bicepinstall /usr/local/bin/bicep
+
+      - name: Azure PowerShell Action
+        uses: Azure/powershell@v2
+        with:
+          # Specify the Az PowerShell script here.
+          inlineScript: |
+            if([string]::IsNullOrWhitespace('${{ inputs.resourceGroupName }}')) {
+             ./infra/deploy.ps1 -SolutionName ${{ inputs.serviceName }} `
+              -environment ${{ inputs.environment }} `
+              -location 'swedencentral' `
+              -TemplateFileName '${{ inputs.serviceName }}.bicep' `
+              -ParameterFileName '${{ inputs.serviceName }}.${{ inputs.environment }}.bicepparam' `
+              -TemplateFilePath ${{ inputs.TemplateFilePath }}
+            }
+            else {
+             ./infra/deploy.ps1 -SolutionName ${{ inputs.serviceName }} `
+              -environment ${{ inputs.environment }} `
+              -location 'swedencentral' `
+              -TemplateFileName '${{ inputs.serviceName }}.bicep' `
+              -ParameterFileName '${{ inputs.serviceName }}.${{ inputs.environment }}.bicepparam' `
+              -TemplateFilePath ${{ inputs.TemplateFilePath }} `
+              -resourceGroupName ${{ inputs.resourceGroupName }}
+            }
+          # Azure PS version to be used to execute the script, example: 1.8.0, 2.8.0, 3.4.0. To use the latest version, specify "latest".
+          azPSVersion: latest
+          # Select the value of the ErrorActionPreference variable for executing the script. Options: stop, continue, silentlyContinue. Default is Stop.
+          errorActionPreference: Stop
+          # If this is true, this task will fail if any errors are written to the error pipeline, or if any data is written to the Standard Error stream.
+          failOnStandardError: false

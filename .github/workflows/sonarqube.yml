@@ -1,0 +1,40 @@
+# TODO File can be conditional based on parameter: {{#if value.configureSonarqube}}sonarqube.yml{{/if}}
+
+name: SonarQube
+on:
+  push:
+    branches:
+      - main
+#  pull_request:
+#    types: [opened, synchronize, reopened]
+jobs:
+  sonarqube:
+    name: SonarQube
+    runs-on: [ k8s ]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: SonarScanner for .NET 9
+        uses: highbyte/sonarscan-dotnet@v2.4.2
+        env:
+          SONAR_TOKEN: ${{ secrets.IC_SONARQUBE_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          # The key of the SonarQube project
+          sonarProjectKey: industrials-ic-backend
+          # The name of the SonarQube project
+          sonarProjectName: ic-backend
+          # The SonarQube server URL.
+          sonarHostname: ${{ vars.EG_SONARQUBE_URL }}
+          # Build EG360.Management.Api first to be sure OpenApi.json is generated before refitter needs it in UserResolve.Client
+          dotnetPreBuildCmd: |
+            dotnet nuget update source IndustrialsNuGet \
+              --username ${{ vars.IC_ARTIFACTORY_USERNAME }} \
+              --password ${{ secrets.IC_ARTIFACTORY_TOKEN }} \
+              --store-password-in-clear-text
+            dotnet restore EG360.Management.sln
+            dotnet build --no-restore src/EG360.Management.Api/EG360.Management.Api.csproj
+          dotnetBuildArguments: --no-restore
+          dotnetDisableTests: true

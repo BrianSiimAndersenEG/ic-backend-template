@@ -1,0 +1,68 @@
+name: "Locations API Infra"
+#run-name: '[ ${{ inputs.environment }} ] - [ portal-api ] - [ ${{ github.sha }} ]'
+permissions:
+  id-token: write
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      RunInfraTests:
+        description: "Run Infrastructure CI tests"
+        required: true
+        default: true
+        type: boolean
+      environment:
+        description: "environment"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - dev
+          - prod
+  push:
+    paths:
+      - src/EG360.Locations**
+      - src/EG360.SharedKernel**
+      - test/EG360.Locations**
+      - test/EG360.SharedKernel**
+      - infra/core/**
+      - infra/shared-services/locations-api/**
+    branches:
+      - "feature/*"
+      - "bugfix/*"
+      - "hotfix/*"
+      - "sub-task/*"
+      - "main"
+jobs:
+  CI:
+
+    name: "CI stage"
+    uses: ./.github/workflows/CI.yml
+    with:
+      TestPath: "./infra/shared-services/locations-api/"
+    secrets: inherit
+
+  Docker:
+    needs:
+      - CI
+    if: ${{ github.ref == 'refs/heads/main' }}
+    name: "Build and Push to ACR"
+    uses: ./.github/workflows/docker.yml
+    with:
+      imageName: "backend/locations"
+      dockerFilePath: "EG360.Locations.Api"
+    secrets: inherit
+
+  Release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - CI
+      - Docker
+    uses: ./.github/workflows/release.yml
+    with:
+      environment: ${{ needs.CI.outputs.environment }}
+      Github_environment: 'shared-services_${{ needs.CI.outputs.environment }}'
+      resourceGroupName: "rg-backend-eg-ss-${{ needs.CI.outputs.environment }}"
+      serviceName: "locations-api"
+      TemplateFilePath: "./infra/shared-services/locations-api"
+    secrets: inherit

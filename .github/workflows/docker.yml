@@ -1,0 +1,53 @@
+name: Build and Push to ACR
+permissions:
+  id-token: write
+  contents: read
+on:
+  workflow_call:
+    inputs:
+      imageName:
+        required: true
+        type: string
+      dockerFilePath:
+        required: true
+        type: string
+jobs:
+  build:
+    name: 'Build and Push to ACR'
+    runs-on: [ k8s ]
+    environment: platform_prod
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log into Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+          # cache: true
+          # cache-dependency-path: '**/packages.lock.json'
+
+      - name: Adjust NuGet Config Credentials
+        run: |
+          dotnet nuget update source IndustrialsNuGet \
+            --username ${{ vars.IC_ARTIFACTORY_USERNAME }} \
+            --password ${{ secrets.IC_ARTIFACTORY_TOKEN }} \
+            --configfile ./NuGet.Config \
+            --store-password-in-clear-text
+
+      - name: Azure CLI script
+        run: |
+          az acr build \
+          --image ${{ inputs.imageName }}:latest \
+          --image ${{ inputs.imageName }}:${{ github.run_number }} \
+          --registry acregpfprod \
+          --file ./src/${{ inputs.dockerFilePath }}/Dockerfile \
+          .

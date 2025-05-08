@@ -1,0 +1,68 @@
+name: "Portal API Infra"
+#run-name: '[ ${{ inputs.environment }} ] - [ portal-api ] - [ ${{ github.sha }} ]'
+permissions:
+  id-token: write
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      RunInfraTests:
+        description: "Run Infrastructure CI tests"
+        required: true
+        default: true
+        type: boolean
+      environment:
+        description: "environment"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - dev
+          - prod
+  push:
+    paths:
+      - src/EG360.Management.**
+      - src/EG360.SharedKernel**
+      - test/EG360.Management.**
+      - test/EG360.SharedKernel**
+      - infra/core/**
+      - infra/platform/portal-api/**
+    branches:
+      - "feature/*"
+      - "bugfix/*"
+      - "hotfix/*"
+      - "sub-task/*"
+      - "main"
+jobs:
+  CI:
+
+    name: "CI stage"
+    uses: ./.github/workflows/CI.yml
+    with:
+      TestPath: "./infra/platform/portal-api/"
+    secrets: inherit
+
+  Docker:
+    needs:
+      - CI
+    if: ${{ github.ref == 'refs/heads/main' }}
+    name: "Build and Push to ACR"
+    uses: ./.github/workflows/docker.yml
+    with:
+      imageName: "backend/management"
+      dockerFilePath: "EG360.Management.Api"
+    secrets: inherit
+
+  Release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - CI
+      - Docker
+    uses: ./.github/workflows/release.yml
+    with:
+      environment: ${{ needs.CI.outputs.environment }}
+      Github_environment: 'platform_${{ needs.CI.outputs.environment }}'
+      resourceGroupName: "rg-backend-eg-pf-${{ needs.CI.outputs.environment }}"
+      serviceName: "portal-api"
+      TemplateFilePath: "./infra/platform/portal-api"
+    secrets: inherit

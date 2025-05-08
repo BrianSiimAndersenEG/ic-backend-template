@@ -1,0 +1,62 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectName.ModuleName.AppHost", "src\ProjectName.ModuleName.AppHost\ProjectName.ModuleName.AppHost.csproj", "{48513A40-69D8-4BE3-95F8-C11975EABEB5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectName.ModuleName.Api", "src\ProjectName.ModuleName.Api\ProjectName.ModuleName.Api.csproj", "{75B6C129-F135-4C28-BA80-F5E948B0A8CE}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "5. Aspire Projects and Configuration", "5. Aspire Projects and Configuration", "{32ED18C7-0551-4401-8114-BBEE67FE484B}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "0. Solution Files", "0. Solution Files", "{CA8D5A9B-A2C5-4CDD-8166-C4B1CAAA5800}"
+	ProjectSection(SolutionItems) = preProject
+		Directory.Packages.props = Directory.Packages.props
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Github Actions", "Github Actions", "{47694403-EBA0-4863-9794-E123F13094A3}"
+	ProjectSection(SolutionItems) = preProject
+		.github\workflows\CI.yml = .github\workflows\CI.yml
+		.github\workflows\docker.yml = .github\workflows\docker.yml
+		.github\workflows\locations-api.yml = .github\workflows\locations-api.yml
+		.github\workflows\portal-api.yml = .github\workflows\portal-api.yml
+		.github\workflows\release.yml = .github\workflows\release.yml
+		.github\workflows\reverse-proxy.yml = .github\workflows\reverse-proxy.yml
+		.github\workflows\sonarqube.yml = .github\workflows\sonarqube.yml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "8. Tests", "8. Tests", "{3854399F-0749-4753-83A8-7587F1CD90CF}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ProjectName.ModuleName", "ProjectName.ModuleName", "{21ACB457-F319-4126-9E27-299797020521}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectName.ModuleName.Tests", "test\ProjectName.ModuleName.Tests\ProjectName.ModuleName.Tests.csproj", "{500F1029-3010-4D4A-BD5D-237E06578799}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectName.SharedKernel.WebApi", "src\ProjectName.SharedKernel.WebApi\ProjectName.SharedKernel.WebApi.csproj", "{9AB9ACB2-26A8-4504-A7BB-D69702D2D154}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{48513A40-69D8-4BE3-95F8-C11975EABEB5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{48513A40-69D8-4BE3-95F8-C11975EABEB5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{48513A40-69D8-4BE3-95F8-C11975EABEB5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{48513A40-69D8-4BE3-95F8-C11975EABEB5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{75B6C129-F135-4C28-BA80-F5E948B0A8CE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{75B6C129-F135-4C28-BA80-F5E948B0A8CE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{75B6C129-F135-4C28-BA80-F5E948B0A8CE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{75B6C129-F135-4C28-BA80-F5E948B0A8CE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{500F1029-3010-4D4A-BD5D-237E06578799}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{500F1029-3010-4D4A-BD5D-237E06578799}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{500F1029-3010-4D4A-BD5D-237E06578799}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{500F1029-3010-4D4A-BD5D-237E06578799}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9AB9ACB2-26A8-4504-A7BB-D69702D2D154}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9AB9ACB2-26A8-4504-A7BB-D69702D2D154}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9AB9ACB2-26A8-4504-A7BB-D69702D2D154}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9AB9ACB2-26A8-4504-A7BB-D69702D2D154}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{48513A40-69D8-4BE3-95F8-C11975EABEB5} = {32ED18C7-0551-4401-8114-BBEE67FE484B}
+		{47694403-EBA0-4863-9794-E123F13094A3} = {CA8D5A9B-A2C5-4CDD-8166-C4B1CAAA5800}
+		{75B6C129-F135-4C28-BA80-F5E948B0A8CE} = {21ACB457-F319-4126-9E27-299797020521}
+		{500F1029-3010-4D4A-BD5D-237E06578799} = {3854399F-0749-4753-83A8-7587F1CD90CF}
+	EndGlobalSection
+EndGlobal

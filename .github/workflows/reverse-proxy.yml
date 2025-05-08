@@ -1,0 +1,65 @@
+name: "Reverse Proxy"
+#run-name: '[ ${{ inputs.environment }} ] - [ portal-api ] - [ ${{ github.sha }} ]'
+permissions:
+  id-token: write
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      RunInfraTests:
+        description: "Run Infrastructure CI tests"
+        required: true
+        default: true
+        type: boolean
+      environment:
+        description: "environment"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - dev
+          - test
+          - prod
+  push:
+    paths:
+      - src/EG360.ReverseProxy**
+      - infra/reverse-proxy/**
+    branches:
+      - "feature/*"
+      - "bugfix/*"
+      - "hotfix/*"
+      - "sub-task/*"
+      - "main"
+jobs:
+  CI:
+
+    name: "CI stage"
+    uses: ./.github/workflows/CI.yml
+    with:
+      TestPath: "./infra/platform/reverse-proxy/"
+    secrets: inherit
+
+  Docker:
+    needs:
+      - CI
+    if: ${{ github.ref == 'refs/heads/main' }}
+    name: "Build and Push to ACR"
+    uses: ./.github/workflows/docker.yml
+    with:
+      imageName: "backend/reverse-proxy"
+      dockerFilePath: "EG360.ReverseProxy"
+    secrets: inherit
+
+  Release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - CI
+      - Docker
+    uses: ./.github/workflows/release.yml
+    with:
+      environment: ${{ needs.CI.outputs.environment }}
+      Github_environment: 'platform_${{ needs.CI.outputs.environment }}'
+      resourceGroupName: "rg-backend-eg-pf-${{ needs.CI.outputs.environment }}"
+      serviceName: "reverse-proxy"
+      TemplateFilePath: "./infra/platform/reverse-proxy"
+    secrets: inherit
