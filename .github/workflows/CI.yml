@@ -36,7 +36,7 @@ jobs:
     continue-on-error: true # REMOVE WHEN TESTING IS ENFORCED
     steps:
       - name: 'Checkout GitHub Action'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install bicep
         run: |
@@ -54,7 +54,7 @@ jobs:
     runs-on: [ k8s ]
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup .NET 9
         uses: actions/setup-dotnet@v4
