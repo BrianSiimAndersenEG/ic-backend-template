@@ -29,7 +29,7 @@ jobs:
     environment: ${{ inputs.Github_environment }}
     steps:
       - name: 'Checkout GitHub Action'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Log into Azure
         uses: azure/login@v2
